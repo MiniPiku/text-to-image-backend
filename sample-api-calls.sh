@@ -1,76 +1,38 @@
-#!/bin/bash
+# Sample API calls for testing the Text-to-Image Generation API
 
-# Sample API calls for the Text2Image service using FLUX.1-Krea-dev model
+# 1. Health Check
+curl -X GET http://localhost:8080/api/images/health
 
-echo "=== Text2Image API Sample Calls ==="
-echo "Make sure your HuggingFace API token is set in the HUGGINGFACE_API_TOKEN environment variable"
-echo ""
-
-# Generate an image
-echo "1. Generating an image..."
-curl -X POST http://localhost:8080/api/v1/images/generate \
+# 2. Generate Image (Basic)
+curl -X POST http://localhost:8080/api/images/generate \
   -H "Content-Type: application/json" \
   -d '{
-    "prompt": "A beautiful sunset over mountains with vibrant colors",
-    "negativePrompt": "blurry, low quality, distorted",
-    "width": 1024,
-    "height": 1024,
-    "numInferenceSteps": 20,
-    "guidanceScale": 3.5,
-    "returnBase64": true
-  }' | jq '.'
+    "prompt": "A beautiful sunset over mountains"
+  }'
 
-echo -e "\n"
-
-# Generate another image with different parameters
-echo "2. Generating another image with different parameters..."
-curl -X POST http://localhost:8080/api/v1/images/generate \
+# 3. Generate Image (Advanced)
+curl -X POST http://localhost:8080/api/images/generate \
   -H "Content-Type: application/json" \
   -d '{
-    "prompt": "A futuristic cityscape at night with neon lights",
-    "negativePrompt": "daytime, old buildings",
-    "width": 1024,
-    "height": 1024,
-    "numInferenceSteps": 25,
-    "guidanceScale": 4.0,
-    "returnBase64": false
-  }' | jq '.'
+    "prompt": "A futuristic city with flying cars",
+    "size": "1024x1024",
+    "quality": "hd",
+    "style": "vivid",
+    "n": 1
+  }'
 
-echo -e "\n"
+# 4. Get All Generations
+curl -X GET http://localhost:8080/api/images
 
-# Get generation by ID (replace 1 with actual ID from previous response)
-echo "3. Getting generation by ID..."
-curl -X GET http://localhost:8080/api/v1/images/1 | jq '.'
+# 5. Get Generation by ID (replace {id} with actual ID)
+curl -X GET http://localhost:8080/api/images/1
 
-echo -e "\n"
+# 6. Get Generations by Status
+curl -X GET http://localhost:8080/api/images/status/SUCCESS
 
-# Get all generations with pagination
-echo "4. Getting all generations (first page)..."
-curl -X GET "http://localhost:8080/api/v1/images?page=0&size=10" | jq '.'
-
-echo -e "\n"
-
-# Search generations by prompt
-echo "5. Searching generations by prompt..."
-curl -X GET "http://localhost:8080/api/v1/images/search?prompt=sunset" | jq '.'
-
-echo -e "\n"
-
-# Get generations by status
-echo "6. Getting completed generations..."
-curl -X GET http://localhost:8080/api/v1/images/status/COMPLETED | jq '.'
-
-echo -e "\n"
-
-# Health check
-echo "7. Health check..."
-curl -X GET http://localhost:8080/api/v1/images/health | jq '.'
-
-echo -e "\n"
-
-# Cleanup stale generations
-echo "8. Cleaning up stale generations..."
-curl -X POST http://localhost:8080/api/v1/images/cleanup | jq '.'
-
-echo -e "\n"
-echo "=== Sample calls completed ==="
+# 7. Test Validation Error
+curl -X POST http://localhost:8080/api/images/generate \
+  -H "Content-Type: application/json" \
+  -d '{
+    "prompt": ""
+  }'

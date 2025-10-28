@@ -32,3 +32,4 @@ public interface ImageGenerationRepository extends JpaRepository<ImageGeneration
     
     long countByStatus(ImageGeneration.GenerationStatus status);
 }
+

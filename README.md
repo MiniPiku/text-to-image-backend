@@ -6,7 +6,7 @@ A Spring Boot application that generates images from text prompts using the FLUX
 
 - **Text-to-Image Generation**: Generate high-quality images from text prompts using FLUX.1-Krea-dev model
 - **Asynchronous Processing**: Non-blocking image generation with status tracking
-- **Database Storage**: Store generation history and metadata in H2 database
+- **Database Storage**: Store generation history and metadata in PostgreSQL (Docker)
 - **RESTful API**: Complete REST API for image generation and management
 - **Configurable Parameters**: Customizable image dimensions, inference steps, and guidance scale
 - **Error Handling**: Comprehensive error handling and status tracking
@@ -16,6 +16,7 @@ A Spring Boot application that generates images from text prompts using the FLUX
 
 - Java 17 or higher
 - Maven 3.6+
+- Docker and Docker Compose
 - Hugging Face API token
 
 ## Setup
@@ -28,14 +29,25 @@ A Spring Boot application that generates images from text prompts using the FLUX
      export HUGGINGFACE_API_TOKEN=your_token_here
      ```
 
-2. **Clone and Build**:
+2. **Start PostgreSQL with Docker**:
+   - Ensure `docker` is running
+   - From the project root, start the database:
+   ```bash
+   docker compose up -d
+   ```
+   The database will be available at `localhost:5332` with:
+   - Username: `admin`
+   - Password: `1234`
+   - Database: `mydb`
+
+3. **Clone and Build**:
    ```bash
    git clone <your-repo>
    cd text2image
    mvn clean install
    ```
 
-3. **Run the Application**:
+4. **Run the Application**:
    ```bash
    mvn spring-boot:run
    ```
@@ -141,20 +153,30 @@ chmod +x sample-api-calls.sh
 
 ## Configuration
 
-Key configuration properties in `application.properties`:
+Key configuration is defined in `src/main/resources/application.yml`:
 
-```properties
-# Hugging Face Configuration
-huggingface.api.token=${HUGGINGFACE_API_TOKEN:}
-huggingface.model=black-forest-labs/FLUX.1-Krea-dev
-huggingface.endpoint=https://api-inference.huggingface.co/models/${huggingface.model}
+```yaml
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5332/mydb
+    username: admin
+    password: 1234
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate.dialect: org.hibernate.dialect.PostgreSQLDialect
 
-# Database
-spring.datasource.url=jdbc:h2:mem:testdb
-spring.jpa.hibernate.ddl-auto=update
+huggingface:
+  api:
+    token: ${HUGGINGFACE_API_TOKEN:}
+  model: black-forest-labs/FLUX.1-Krea-dev
+  endpoint: https://api-inference.huggingface.co/models/${huggingface.model}
 
-# Server
-server.port=8080
+server:
+  port: 8080
 ```
 
 ## Architecture
@@ -178,12 +200,21 @@ The application includes comprehensive error handling:
 - HuggingFace API errors
 - Asynchronous processing errors
 
-## Monitoring
+## Database Access
 
-Access the H2 database console at: `http://localhost:8080/h2-console`
-- JDBC URL: `jdbc:h2:mem:testdb`
-- Username: `sa`
-- Password: (leave empty)
+The PostgreSQL database runs via Docker Compose.
+
+- Host: `localhost`
+- Port: `5332`
+- Database: `mydb`
+- Username: `admin`
+- Password: `1234`
+
+You can connect using any SQL client (e.g., DBeaver, TablePlus, psql). To use `psql` from inside the container:
+
+```bash
+docker exec -it image_db psql -U admin -d mydb
+```
 
 ## Contributing
 
